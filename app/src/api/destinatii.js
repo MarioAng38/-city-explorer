@@ -1,10 +1,10 @@
-// Exercițiul 5: pentru setul mare de date se schimbă TEMPORAR portul în 3002.
-// La final se pune înapoi pe 3001.
-const API_URL = 'http://localhost:3001'
+// Laboratorul 5, exercițiul 3b: singura linie schimbată. Datele vin acum de la
+// serverul Express (portul 3000), nu de la json-server (portul 3001).
+const API_URL = 'http://localhost:3000/api'
 
-// Exercițiul 5c: câte destinații cere aplicația pe o pagină.
-// Pentru măsurătorile pe varianta NEPAGINATĂ (fișa, punctul 4) se pune null.
-export const PE_PAGINA = 20
+// Laboratorul 4, exercițiul 5c: paginarea. Ruta Express din laboratorul 5 întoarce
+// un tablou simplu (fără data și pages), deci aici rămâne null (varianta fără paginare).
+export const PE_PAGINA = null
 
 async function verifica(response) {
   if (!response.ok) {

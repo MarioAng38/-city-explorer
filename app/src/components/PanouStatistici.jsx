@@ -1,48 +1,30 @@
-// Exercițiul 4: varianta CORECTATĂ. Fiecare corectură este marcată cu [n],
-// numărul simptomului din lucrare / din fișă (punctul 3).
+// Laboratorul 5: panoul de statistici. Cifrele nu se mai calculează în interfață,
+// ci pe server (GET /api/statistici?prag=3&tara=...), cu COUNT și SUM.
 import { useEffect, useState } from 'react'
+import { getStatistici } from '../api/statistici.js'
 
 export default function PanouStatistici() {
-  const [destinatii, setDestinatii] = useState([])
+  const [prag, setPrag] = useState('3')
+  const [tara, setTara] = useState('')
+  const [statistici, setStatistici] = useState(null)
   const [incarcare, setIncarcare] = useState(true)
   const [eroare, setEroare] = useState(null)
-  const [prag, setPrag] = useState('3')
 
   useEffect(() => {
     async function incarca() {
       try {
-        const response = await fetch('http://localhost:3001/destinatii')
-
-        if (!response.ok) {
-          throw new Error(`Serverul a răspuns cu ${response.status}`)
-        }
-
-        const date = await response.json()
-        setDestinatii(date)
+        setEroare(null)
+        const date = await getStatistici(prag, tara.trim())
+        setStatistici(date)
       } catch (err) {
         setEroare(err.message)
       } finally {
-        // [5] era în try: la eșec nu se mai ajungea aici și panoul rămânea pe „Se încarcă”
         setIncarcare(false)
       }
     }
 
     incarca()
-  }, [])
-
-  if (incarcare) {
-    return <p className="stare">Se încarcă statisticile...</p>
-  }
-
-  if (eroare) {
-    return <p className="stare eroare">Statistici indisponibile: {eroare}</p>
-  }
-
-  // [3] „cel puțin” înseamnă >=, nu > (Porto, cu exact 3 zile, lipsea)
-  const filtrate = destinatii.filter((d) => d.zile >= Number(prag))
-  // [1] totalul se calculează din cele filtrate, nu din toate destinațiile
-  const totalZile = filtrate.reduce((suma, d) => suma + d.zile, 0)
-  const medie = filtrate.length === 0 ? 0 : totalZile / filtrate.length
+  }, [prag, tara])
 
   return (
     <section className="panou">
@@ -52,23 +34,35 @@ export default function PanouStatistici() {
         Cel puțin{' '}
         <input
           type="number"
+          min="1"
           value={prag}
-          // [4] onChange primește evenimentul, nu valoarea
           onChange={(event) => setPrag(event.target.value)}
         />{' '}
         zile
+      </label>{' '}
+      <label>
+        în țara{' '}
+        <input
+          className="tara-panou"
+          placeholder="toate"
+          value={tara}
+          onChange={(event) => setTara(event.target.value)}
+        />
       </label>
 
-      {/* [2] condiție booleană: lista goală, nu „lista are elemente” */}
-      {filtrate.length === 0 && (
+      {incarcare && <p className="stare">Se încarcă statisticile...</p>}
+
+      {eroare && <p className="stare eroare">Statistici indisponibile: {eroare}</p>}
+
+      {!incarcare && !eroare && statistici && statistici.destinatii === 0 && (
         <p className="gol">Nicio destinație cu cel puțin {prag} zile.</p>
       )}
 
-      {filtrate.length > 0 && (
+      {!incarcare && !eroare && statistici && statistici.destinatii > 0 && (
         <ul>
-          <li>Destinații: {filtrate.length}</li>
-          <li>Total zile: {totalZile}</li>
-          <li>Media: {medie.toFixed(1)} zile</li>
+          <li>Destinații: {statistici.destinatii}</li>
+          <li>Total zile: {statistici.zile}</li>
+          <li>Media: {statistici.medie.toLocaleString('ro-RO')} zile</li>
         </ul>
       )}
     </section>

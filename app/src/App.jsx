@@ -5,17 +5,10 @@ import Rezumat from './components/Rezumat.jsx'
 import FormularDestinatie from './components/FormularDestinatie.jsx'
 import Cautare from './components/Cautare.jsx'
 import PanouStatistici from './components/PanouStatistici.jsx'
-import PanouStatisticiGresit from './components/PanouStatisticiGresit.jsx'
 import { getNevizitate, totalZile } from './utils/destinatii.js'
 import {
   getDestinatii, postDestinatie, patchVizitat, deleteDestinatie,
 } from './api/destinatii.js'
-
-// Exercițiul 4: panoul de statistici se montează TEMPORAR.
-//   'gresit' -> varianta din lucrare, cu cele șapte greșeli (pentru fișă, punctul 3)
-//   'corect' -> varianta corectată
-//   null     -> fără panou (așa rămâne pentru măsurătorile din fișă, punctele 1, 2, 4, 5)
-const PANOU = null
 
 export default function App() {
   // Exercițiul 1b: cele trei stări ale cererii
@@ -121,9 +114,6 @@ export default function App() {
     <main>
       <h1>City Explorer</h1>
 
-      {PANOU === 'gresit' && <PanouStatisticiGresit />}
-      {PANOU === 'corect' && <PanouStatistici />}
-
       {incarcare ? (
         <p className="stare">Se încarcă destinațiile...</p>
       ) : eroare ? (
@@ -137,6 +127,8 @@ export default function App() {
           />
           <FormularDestinatie onAdd={handleAdd} seTrimite={seTrimite} />
           <Cautare valoare={cautare} onChange={setCautare} />
+          {/* Laboratorul 5, exercițiul 3c: panoul cere cifrele de la /api/statistici */}
+          <PanouStatistici />
           {continutLista}
 
           {totalPagini > 1 && (

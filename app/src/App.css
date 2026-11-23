@@ -236,3 +236,8 @@ button:disabled {
 .panou-gresit h2 {
   margin: 0;
 }
+
+/* ===== Laboratorul 5: al doilea câmp al panoului (țara) ===== */
+.panou input.tara-panou {
+  width: 130px;
+}
