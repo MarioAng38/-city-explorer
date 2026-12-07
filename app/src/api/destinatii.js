@@ -27,10 +27,14 @@ export async function getDestinatii(pagina = 1) {
 }
 
 // POST /destinatii: întoarce obiectul salvat de server, cu id-ul generat de el
-export async function postDestinatie(d) {
+// Laboratorul 6, exercițiul 3d: ruta cere token, trimis în antetul Authorization
+export async function postDestinatie(d, token) {
   const response = await fetch(`${API_URL}/destinatii`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify(d),
   })
 
@@ -38,21 +42,28 @@ export async function postDestinatie(d) {
 }
 
 // PATCH /destinatii/:id: schimbă doar câmpul vizitat
-export async function patchVizitat(id, vizitat) {
+export async function patchVizitat(id, vizitat, token) {
   const response = await fetch(`${API_URL}/destinatii/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify({ vizitat }),
   })
 
   return verifica(response)
 }
 
-// DELETE /destinatii/:id: folosit de butonul „Șterge destinația” din lucrarea 3
-export async function deleteDestinatie(id) {
+// DELETE /destinatii/:id: Laboratorul 6, exercițiul 3d. Nu întoarce nimic,
+// pentru că serverul răspunde cu 204, fără corp.
+export async function stergeDestinatie(id, token) {
   const response = await fetch(`${API_URL}/destinatii/${id}`, {
     method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
   })
 
-  return verifica(response)
+  if (!response.ok) {
+    throw new Error(`Serverul a răspuns cu ${response.status}`)
+  }
 }

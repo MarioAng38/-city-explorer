@@ -5,12 +5,32 @@ import Rezumat from './components/Rezumat.jsx'
 import FormularDestinatie from './components/FormularDestinatie.jsx'
 import Cautare from './components/Cautare.jsx'
 import PanouStatistici from './components/PanouStatistici.jsx'
+import PaginaAutentificare from './components/PaginaAutentificare.jsx'
+import BaraCont from './components/BaraCont.jsx'
+import { citesteSesiune, scrieSesiune, stergeSesiune } from './sesiune.js'
 import { getNevizitate, totalZile } from './utils/destinatii.js'
 import {
-  getDestinatii, postDestinatie, patchVizitat, deleteDestinatie,
+  getDestinatii, postDestinatie, patchVizitat, stergeDestinatie,
 } from './api/destinatii.js'
 
+// Laboratorul 6, exercițiul 3f: textul afișat când serverul refuză o scriere
+function explica(error) {
+  if (error.message.includes('401')) {
+    return 'Serverul a refuzat operația: sesiunea nu este valabilă.'
+  }
+
+  return `Operația nu a reușit: ${error.message}`
+}
+
 export default function App() {
+  // Laboratorul 6, exercițiul 3c: sesiunea, citită la pornire din localStorage
+  // (forma cu funcție, ca să se citească o singură dată, la prima randare)
+  const [sesiune, setSesiune] = useState(citesteSesiune)
+
+  // Laboratorul 6, exercițiul 3f: stare separată pentru erorile de scriere.
+  // Dacă refuzul ar ajunge în `eroare`, un 401 ar ascunde toată pagina.
+  const [eroareOperatie, setEroareOperatie] = useState(null)
+
   // Exercițiul 1b: cele trei stări ale cererii
   const [destinatii, setDestinatii] = useState([])
   const [incarcare, setIncarcare] = useState(true)
@@ -55,10 +75,11 @@ export default function App() {
     if (!destinatie) return
 
     try {
-      const salvata = await patchVizitat(id, !destinatie.vizitat)
+      const salvata = await patchVizitat(id, !destinatie.vizitat, sesiune.token)
       setDestinatii((curent) => curent.map((d) => (d.id === id ? salvata : d)))
+      setEroareOperatie(null)
     } catch (error) {
-      setEroare(error.message)
+      setEroareOperatie(explica(error))
     }
   }
 
@@ -66,25 +87,58 @@ export default function App() {
   async function handleAdd(destinatie) {
     setSeTrimite(true)
     try {
-      const salvata = await postDestinatie(destinatie)
+      const salvata = await postDestinatie(destinatie, sesiune.token)
       setDestinatii((curent) => [...curent, salvata])
+      setEroareOperatie(null)
       return true
     } catch (error) {
-      setEroare(error.message)
+      setEroareOperatie(explica(error))
       return false
     } finally {
       setSeTrimite(false)
     }
   }
 
-  async function handleDelete(id) {
+  // Laboratorul 6, exercițiul 3d: destinația iese din listă abia după ce serverul a confirmat
+  async function handleSterge(id) {
     try {
-      await deleteDestinatie(id)
+      await stergeDestinatie(id, sesiune.token)
       setDestinatii((curent) => curent.filter((d) => d.id !== id))
+      setEroareOperatie(null)
     } catch (error) {
-      setEroare(error.message)
+      setEroareOperatie(explica(error))
     }
   }
+
+  // Laboratorul 6, exercițiul 3c: intrarea, vizitatorul și ieșirea
+  function handleIntrare(token, email) {
+    const noua = { rol: 'utilizator', email, token }
+    scrieSesiune(noua)
+    setSesiune(noua)
+    setEroareOperatie(null)
+  }
+
+  function handleVizitator() {
+    const noua = { rol: 'vizitator' }
+    scrieSesiune(noua)
+    setSesiune(noua)
+    setEroareOperatie(null)
+  }
+
+  function handleIesire() {
+    stergeSesiune()
+    setSesiune(null)
+    setEroareOperatie(null)
+  }
+
+  // Întoarcerea devreme stă DUPĂ toate useState/useEffect, altfel React oprește
+  // aplicația cu „Rendered fewer hooks than expected”.
+  if (!sesiune) {
+    return <PaginaAutentificare onIntrare={handleIntrare} onVizitator={handleVizitator} />
+  }
+
+  // Laboratorul 6, exercițiul 3e: calculat la fiecare randare
+  const autentificat = sesiune.rol === 'utilizator'
 
   // Exercițiul 3b: se filtrează doar lista afișată; rezumatul rămâne pe starea completă
   const text = cautare.trim().toLowerCase()
@@ -106,13 +160,20 @@ export default function App() {
     continutLista = <p className="gol">Niciun rezultat pentru «{cautare.trim()}».</p>
   } else {
     continutLista = (
-      <ListaDestinatii destinatii={afisate} onToggle={handleToggle} onDelete={handleDelete} />
+      <ListaDestinatii
+        destinatii={afisate}
+        onToggle={handleToggle}
+        onSterge={handleSterge}
+        autentificat={autentificat}
+      />
     )
   }
 
   return (
     <main>
       <h1>City Explorer</h1>
+      <BaraCont sesiune={sesiune} onIesire={handleIesire} />
+      {eroareOperatie && <p className="stare eroare">{eroareOperatie}</p>}
 
       {incarcare ? (
         <p className="stare">Se încarcă destinațiile...</p>
@@ -125,7 +186,13 @@ export default function App() {
             nevizitate={nevizitate.length}
             zile={totalZile(nevizitate)}
           />
-          <FormularDestinatie onAdd={handleAdd} seTrimite={seTrimite} />
+          {autentificat ? (
+            <FormularDestinatie onAdd={handleAdd} seTrimite={seTrimite} />
+          ) : (
+            <p className="doar-citire">
+              Formularul de adăugare apare numai cu cont. Ca vizitator, lista este doar de citit.
+            </p>
+          )}
           <Cautare valoare={cautare} onChange={setCautare} />
           {/* Laboratorul 5, exercițiul 3c: panoul cere cifrele de la /api/statistici */}
           <PanouStatistici />
